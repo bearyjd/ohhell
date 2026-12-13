@@ -7,6 +7,7 @@ class SessionState {
     this.serverHost = 'localhost:8080',
     this.playerName = '',
     this.playerId,
+    this.reconnectSecret,
     this.roomCode,
     this.isHost = false,
     this.hand = const [],
@@ -16,6 +17,9 @@ class SessionState {
   final String serverHost;
   final String playerName;
   final String? playerId;
+
+  /// Per-seat secret from the server, needed to reconnect.
+  final String? reconnectSecret;
   final String? roomCode;
   final bool isHost;
   final List<CardDto> hand;
@@ -25,6 +29,7 @@ class SessionState {
     String? serverHost,
     String? playerName,
     String? playerId,
+    String? reconnectSecret,
     String? roomCode,
     bool? isHost,
     List<CardDto>? hand,
@@ -37,6 +42,9 @@ class SessionState {
       serverHost: serverHost ?? this.serverHost,
       playerName: playerName ?? this.playerName,
       playerId: clearPlayerId ? null : (playerId ?? this.playerId),
+      reconnectSecret: clearPlayerId
+          ? null
+          : (reconnectSecret ?? this.reconnectSecret),
       roomCode: clearRoomCode ? null : (roomCode ?? this.roomCode),
       isHost: isHost ?? this.isHost,
       hand: hand ?? this.hand,
@@ -60,9 +68,11 @@ class SessionNotifier extends StateNotifier<SessionState> {
     required String playerId,
     required String roomCode,
     required bool isHost,
+    String? secret,
   }) {
     state = state.copyWith(
       playerId: playerId,
+      reconnectSecret: secret,
       roomCode: roomCode,
       isHost: isHost,
       clearError: true,

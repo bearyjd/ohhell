@@ -133,6 +133,7 @@ class RoomManager {
       playerId: playerId,
       playerName: conn.playerName,
       roomCode: room.code,
+      secret: conn.secret,
     );
 
     Timer(gracePeriod, () => _expireGracePeriod(playerId, room.code));
@@ -161,6 +162,7 @@ class RoomManager {
       id: id,
       channel: ws,
       playerName: msg.playerName,
+      secret: _generateSecret(),
     );
 
     final Room room;
@@ -189,6 +191,7 @@ class RoomManager {
       roomCode: room.code,
       playerId: id,
       isHost: isHost,
+      secret: conn.secret,
     ));
     room.broadcast(
       PlayerJoinedMessage(playerId: id, playerName: msg.playerName),
@@ -202,6 +205,18 @@ class RoomManager {
     WebSocketChannel ws,
     ReconnectPlayerMessage msg,
   ) {
+    final pending = _disconnectedPlayers[msg.playerId];
+    // A wrong secret must not consume the seat, or an attacker could
+    // evict the real player by guessing ids.
+    if (pending != null && !_secretMatches(pending.secret, msg.secret)) {
+      ws.sink.add(jsonEncode(
+        const ErrorMessage(
+          message: 'Reconnect failed: session expired',
+        ).toJson(),
+      ));
+      ws.sink.close();
+      return null;
+    }
     final disconnected = _disconnectedPlayers.remove(msg.playerId);
     if (disconnected == null) {
       ws.sink.add(jsonEncode(
@@ -226,6 +241,7 @@ class RoomManager {
       id: disconnected.playerId,
       channel: ws,
       playerName: disconnected.playerName,
+      secret: disconnected.secret,
     );
     conn.roomCode = disconnected.roomCode;
     room.connections[disconnected.playerId] = conn;
@@ -234,6 +250,22 @@ class RoomManager {
     room.broadcastGameState();
 
     return _JoinResult(playerId: disconnected.playerId, room: room);
+  }
+
+  /// 128-bit random per-seat secret, hex encoded.
+  String _generateSecret() => List.generate(
+        16,
+        (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
+
+  /// Constant-time comparison; empty secrets never match.
+  bool _secretMatches(String expected, String provided) {
+    if (expected.isEmpty || expected.length != provided.length) return false;
+    var diff = 0;
+    for (var i = 0; i < expected.length; i++) {
+      diff |= expected.codeUnitAt(i) ^ provided.codeUnitAt(i);
+    }
+    return diff == 0;
   }
 
   String _generateCode() {
@@ -255,8 +287,10 @@ class _DisconnectedPlayer {
     required this.playerId,
     required this.playerName,
     required this.roomCode,
+    required this.secret,
   });
   final String playerId;
   final String playerName;
   final String roomCode;
+  final String secret;
 }

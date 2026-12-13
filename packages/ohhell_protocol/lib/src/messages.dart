@@ -105,22 +105,27 @@ final class ReconnectPlayerMessage extends ClientMessage {
   const ReconnectPlayerMessage({
     required this.playerId,
     required this.roomCode,
+    required this.secret,
   });
 
   final String playerId;
   final String roomCode;
 
+  /// Per-seat secret issued by the server in [RoomJoinedMessage].
+  final String secret;
+
   factory ReconnectPlayerMessage.fromJson(Map<String, dynamic> json) {
     return ReconnectPlayerMessage(
       playerId: json['playerId'] as String,
       roomCode: json['roomCode'] as String,
+      secret: json['secret'] as String? ?? '',
     );
   }
 
   @override
   Map<String, dynamic> toJson() => {
     'type': 'reconnect_player',
-    'payload': {'playerId': playerId, 'roomCode': roomCode},
+    'payload': {'playerId': playerId, 'roomCode': roomCode, 'secret': secret},
   };
 }
 
@@ -155,17 +160,22 @@ final class RoomJoinedMessage extends ServerMessage {
     required this.roomCode,
     required this.playerId,
     required this.isHost,
+    required this.secret,
   });
 
   final String roomCode;
   final String playerId;
   final bool isHost;
 
+  /// Random per-seat credential; required to reconnect to this seat.
+  final String secret;
+
   factory RoomJoinedMessage.fromJson(Map<String, dynamic> json) {
     return RoomJoinedMessage(
       roomCode: json['roomCode'] as String,
       playerId: json['playerId'] as String,
       isHost: json['isHost'] as bool,
+      secret: json['secret'] as String? ?? '',
     );
   }
 
@@ -176,6 +186,7 @@ final class RoomJoinedMessage extends ServerMessage {
       'roomCode': roomCode,
       'playerId': playerId,
       'isHost': isHost,
+      'secret': secret,
     },
   };
 }

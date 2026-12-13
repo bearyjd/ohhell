@@ -79,6 +79,7 @@ void main() {
       final bobJoined = await bobWs.nextMessage();
       expect(bobJoined['type'], 'room_joined');
       final bobId = bobJoined['payload']['playerId'] as String;
+      final bobSecret = bobJoined['payload']['secret'] as String;
 
       await host.nextMessage(); // player_joined notification
 
@@ -88,7 +89,7 @@ void main() {
       final bobBack = await connect();
       bobBack.sendJson({
         'type': 'reconnect_player',
-        'payload': {'playerId': bobId, 'roomCode': code},
+        'payload': {'playerId': bobId, 'roomCode': code, 'secret': bobSecret},
       });
 
       final reconnectMsg = await bobBack.nextMessage();
@@ -156,4 +157,44 @@ void main() {
       await host.close();
     },
   );
+
+  test('reconnect with a wrong or missing secret is rejected and does not '
+      'evict the real player', () async {
+    final (host, code) = await createRoom('Alice');
+
+    final bobWs = await connect();
+    bobWs.sendJson({
+      'type': 'join_room',
+      'payload': {'playerName': 'Bob', 'roomCode': code},
+    });
+    final bobJoined = await bobWs.nextMessage();
+    final bobId = bobJoined['payload']['playerId'] as String;
+    final bobSecret = bobJoined['payload']['secret'] as String;
+    expect(bobSecret, isNotEmpty);
+    await host.nextMessage();
+
+    await bobWs.close();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    for (final payload in <Map<String, dynamic>>[
+      {'playerId': bobId, 'roomCode': code},
+      {'playerId': bobId, 'roomCode': code, 'secret': 'wrong'},
+      {'playerId': bobId, 'roomCode': code, 'secret': ''},
+    ]) {
+      final attacker = await connect();
+      attacker.sendJson({'type': 'reconnect_player', 'payload': payload});
+      expect((await attacker.nextMessage())['type'], 'error');
+      await attacker.close();
+    }
+
+    final bobBack = await connect();
+    bobBack.sendJson({
+      'type': 'reconnect_player',
+      'payload': {'playerId': bobId, 'roomCode': code, 'secret': bobSecret},
+    });
+    expect((await bobBack.nextMessage())['type'], 'player_reconnected');
+
+    await host.close();
+    await bobBack.close();
+  });
 }

@@ -132,8 +132,13 @@ class WsNotifier extends StateNotifier<WsStatus> {
     final session = _ref.read(sessionProvider);
     final playerId = session.playerId;
     final roomCode = session.roomCode;
-    if (playerId != null && roomCode != null) {
-      send(ReconnectPlayerMessage(playerId: playerId, roomCode: roomCode));
+    final secret = session.reconnectSecret;
+    if (playerId != null && roomCode != null && secret != null) {
+      send(ReconnectPlayerMessage(
+        playerId: playerId,
+        roomCode: roomCode,
+        secret: secret,
+      ));
     }
   }
 
@@ -156,6 +161,7 @@ class WsNotifier extends StateNotifier<WsStatus> {
               playerId: msg.playerId,
               roomCode: msg.roomCode,
               isHost: msg.isHost,
+              secret: msg.secret,
             );
       case PlayerJoinedMessage():
         // Game state will be updated via GameStateMessage

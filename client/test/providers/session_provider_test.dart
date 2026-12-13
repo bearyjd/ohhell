@@ -110,9 +110,11 @@ void main() {
         playerId: 'p1',
         roomCode: 'ABCD',
         isHost: true,
+        secret: 'sec',
       );
 
       expect(notifier.state.playerId, 'p1');
+      expect(notifier.state.reconnectSecret, 'sec');
       expect(notifier.state.roomCode, 'ABCD');
       expect(notifier.state.isHost, isTrue);
       expect(notifier.state.error, isNull);
