@@ -83,12 +83,14 @@ void main() {
         roomCode: 'XYZ789',
         playerId: 'p1',
         isHost: true,
+        secret: 's3',
       );
       final json = msg.toJson();
       final decoded = ServerMessage.fromJson(json) as RoomJoinedMessage;
       expect(decoded.roomCode, 'XYZ789');
       expect(decoded.playerId, 'p1');
       expect(decoded.isHost, isTrue);
+      expect(decoded.secret, 's3');
     });
 
     test('PlayerJoinedMessage', () {

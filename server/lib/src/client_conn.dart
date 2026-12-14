@@ -9,7 +9,11 @@ class ClientConnection {
     required this.id,
     required this.channel,
     required this.playerName,
+    this.secret = '',
   });
+
+  /// Random per-seat secret required to reconnect (never broadcast).
+  final String secret;
 
   /// Server-assigned player ID.
   final String id;
